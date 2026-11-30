@@ -46,7 +46,7 @@ Health check: `GET http://localhost:8001/health`
 
 ## Deploy to Vercel
 
-Import this repository into Vercel with the repository root as the project root. Vercel detects the Express app in `src/server.js`; no custom build command or output directory is needed. The root URL returns API information, and `/health` is a health check.
+Import this repository into Vercel with the repository root as the project root. Vercel detects the Express app in `src/server.js`; no custom build command or output directory is needed. The root URL displays a welcome page with environment-variable configuration indicators, and `/health` is a health check. The indicators confirm only that settings are present, not that provider credentials work.
 
 Add the required environment variables in **Project Settings → Environment Variables** before deploying:
 

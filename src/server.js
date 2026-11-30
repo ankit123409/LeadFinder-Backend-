@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const helmet = require("helmet");
 const leadRoutes = require("./routes/lead.routes");
+const { isBrevoConfigured } = require("./services/brevo.service");
 
 const app = express();
 
@@ -36,12 +37,35 @@ app.use(express.json({ limit: "100kb" }));
 app.use("/api", leadRoutes);
 
 app.get("/", (_req, res) => {
-  res.json({
-    success: true,
-    name: "Business Lead Generator API",
-    health: "/health",
-    endpoints: ["/api/find-businesses", "/api/send-email"]
-  });
+  const placesConfigured = Boolean(process.env.GOOGLE_PLACES_API_KEY);
+  const emailConfigured = isBrevoConfigured();
+
+  res.type("html").send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Business Lead Generator API</title>
+  </head>
+  <body>
+    <main>
+      <h1>Welcome to Business Lead Generator</h1>
+      <p>The API is running. Use the health check below to confirm it responds.</p>
+      <p><a href="/health">Check API health</a></p>
+      <h2>Configuration</h2>
+      <ul>
+        <li>Google Places: ${placesConfigured ? "configured" : "not configured"}</li>
+        <li>Brevo email: ${emailConfigured ? "configured" : "not configured"}</li>
+      </ul>
+      <p>Configuration status only checks whether environment variables are present; it does not verify provider credentials.</p>
+      <h2>API endpoints</h2>
+      <ul>
+        <li><code>POST /api/find-businesses</code> — search businesses (use <code>sendEmails: false</code> to preview)</li>
+        <li><code>POST /api/send-email</code> — send a reviewed email draft</li>
+      </ul>
+    </main>
+  </body>
+</html>`);
 });
 
 app.get("/health", (_req, res) => res.json({ success: true, status: "ok" }));
