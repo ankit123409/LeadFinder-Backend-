@@ -46,7 +46,7 @@ Health check: `GET http://localhost:8001/health`
 
 ## Deploy to Vercel
 
-Import this repository into Vercel with the repository root as the project root. Vercel detects the Express app in `src/server.js`; no custom build command or output directory is needed. The root URL displays a welcome page with environment-variable configuration indicators, and `/health` is a health check. The indicators confirm only that settings are present, not that provider credentials work.
+Import this repository into Vercel with the repository root (`.`) as the project root. The included `vercel.json` routes all requests through the Express function in `api/index.js`. In Project Settings, make sure Root Directory is the repository root and remove any custom Build Command or Output Directory override. Deploy the latest commit on the connected production branch. The root URL displays a welcome page, and `/health` is a health check. The configuration indicators confirm only that settings are present, not that provider credentials work.
 
 Add the required environment variables in **Project Settings → Environment Variables** before deploying:
 
@@ -55,6 +55,8 @@ Add the required environment variables in **Project Settings → Environment Var
 - `CORS_ORIGIN` set to the exact origin of the frontend that calls this API
 
 Add any optional settings from `.env.example` that you need. Redeploy after changing environment variables. Do not upload `.env` or put secrets in frontend code.
+
+After deployment, verify `https://<your-domain>/` and `https://<your-domain>/health` both return HTTP 200 before testing the POST API endpoints. A Vercel `NOT_FOUND` response means the project is not serving this deployment (check the connected repository, production branch, Root Directory, and latest deployment status); it is not an API-key or CORS error.
 
 ## Main API
 

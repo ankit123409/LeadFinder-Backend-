@@ -45,11 +45,19 @@ app.get("/", (_req, res) => {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Business Lead Generator API</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: #f4f7fb; color: #172033; font: 16px/1.6 system-ui, sans-serif; }
+      main { width: min(100%, 640px); padding: 40px; box-sizing: border-box; border: 1px solid #e1e7f0; border-radius: 20px; background: white; box-shadow: 0 16px 48px #17203312; }
+      h1 { margin-top: 0; line-height: 1.2; }
+      a { color: #245eea; }
+      code { padding: 2px 6px; border-radius: 5px; background: #f0f3f8; }
+      @media (max-width: 520px) { main { padding: 24px; } }
+    </style>
   </head>
   <body>
     <main>
-      <h1>Welcome to Business Lead Generator</h1>
-      <p>The API is running. Use the health check below to confirm it responds.</p>
+      <h1>Hello, welcome!</h1>
+      <p>Business Lead Generator API is running.</p>
       <p><a href="/health">Check API health</a></p>
       <h2>Configuration</h2>
       <ul>
