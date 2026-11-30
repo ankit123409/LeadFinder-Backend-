@@ -14,8 +14,7 @@ const configuredOrigins = (process.env.CORS_ORIGIN || "")
 
 app.use((req, res, next) => {
   const origin = req.get("Origin");
-  const isLocalOrigin = process.env.NODE_ENV !== "production"
-    && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || "");
+  const isLocalOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || "");
   const isAllowedOrigin = origin && (configuredOrigins.includes(origin) || isLocalOrigin);
 
   if (isAllowedOrigin) {

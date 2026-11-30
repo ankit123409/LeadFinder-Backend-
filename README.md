@@ -34,7 +34,7 @@ WEBSITE_TIMEOUT_MS=10000
 ```
 
 Never commit `.env` or expose API keys in frontend code.
-For local development, localhost and 127.0.0.1 frontend origins are allowed automatically. In production, set `CORS_ORIGIN` to the exact frontend origin (or a comma-separated list of origins).
+Localhost and 127.0.0.1 frontend origins are allowed automatically in all environments so a local frontend can call the deployed API. For a deployed frontend, set `CORS_ORIGIN` to its exact origin (or a comma-separated list of origins).
 
 ## Run
 
