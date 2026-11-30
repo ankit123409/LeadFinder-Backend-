@@ -44,6 +44,18 @@ npm run dev
 
 Health check: `GET http://localhost:8001/health`
 
+## Deploy to Vercel
+
+Import this repository into Vercel with the repository root as the project root. Vercel detects the Express app in `src/server.js`; no custom build command or output directory is needed. The root URL returns API information, and `/health` is a health check.
+
+Add the required environment variables in **Project Settings → Environment Variables** before deploying:
+
+- `GOOGLE_PLACES_API_KEY` for business searches
+- `BREVO_SMTP_HOST`, `BREVO_SMTP_PORT`, `BREVO_SMTP_USER`, `BREVO_SMTP_PASSWORD`, and `MAIL_FROM` to send email
+- `CORS_ORIGIN` set to the exact origin of the frontend that calls this API
+
+Add any optional settings from `.env.example` that you need. Redeploy after changing environment variables. Do not upload `.env` or put secrets in frontend code.
+
 ## Main API
 
 `POST http://localhost:8001/api/find-businesses`
