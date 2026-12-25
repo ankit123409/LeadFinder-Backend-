@@ -78,43 +78,54 @@ async function findBusinesses(req, res) {
 
     const places = await searchPlaces({ city, category, maxResults });
     const seen = new Set();
+    const uniquePlaces = places.filter((place) => {
+      const uniqueKey = place.placeId || `${place.name}|${place.address}`;
+      if (seen.has(uniqueKey)) return false;
+      seen.add(uniqueKey);
+      return true;
+    });
+    const concurrency = Math.min(Math.max(Math.floor(Number(process.env.LEAD_ENRICHMENT_CONCURRENCY) || 5), 1), 10);
     const businesses = [];
-    let emailsSent = 0;
     const emailLimit = Math.max(0, Number(process.env.MAX_EMAILS_PER_REQUEST || 10));
 
-    for (const place of places) {
-      const uniqueKey = place.placeId || `${place.name}|${place.address}`;
-      if (seen.has(uniqueKey)) continue;
-      seen.add(uniqueKey);
+    for (let index = 0; index < uniquePlaces.length; index += concurrency) {
+      const batch = uniquePlaces.slice(index, index + concurrency);
+      const enrichedBusinesses = await Promise.all(batch.map(async (place) => {
+        const [websiteAnalysis, emailResult] = await Promise.all([
+          place.website
+            ? analyzeWebsite(place.website)
+            : Promise.resolve({ accessible: false, https: false, title: "", metaDescription: "", responseTimeMs: null, reason: "No website listed on Google Places" }),
+          place.website
+            ? findBusinessEmail(place.website)
+            : Promise.resolve({ email: null, status: "not_available" })
+        ]);
 
-      const websiteAnalysis = place.website
-        ? await analyzeWebsite(place.website)
-        : { accessible: false, https: false, title: "", metaDescription: "", responseTimeMs: null, reason: "No website listed on Google Places" };
+        const emailDraft = emailResult.email
+          ? createEmailDraft({ businessName: place.name, city, category, hasWebsite: Boolean(place.website), website: place.website, analysis: websiteAnalysis })
+          : null;
 
-      const emailResult = place.website
-        ? await findBusinessEmail(place.website)
-        : { email: null, status: "not_available" };
+        return {
+          ...place,
+          websiteStatus: place.website ? "has_website" : "no_website",
+          websiteAnalysis,
+          email: emailResult.email,
+          emailStatus: emailResult.status,
+          emailDraft,
+          emailSent: false,
+          emailSendStatus: sendEmails && !emailResult.email ? "skipped_no_email" : "not_requested"
+        };
+      }));
+      businesses.push(...enrichedBusinesses);
+    }
 
-      const emailDraft = emailResult.email
-        ? createEmailDraft({ businessName: place.name, city, category, hasWebsite: Boolean(place.website), website: place.website, analysis: websiteAnalysis })
-        : null;
-
-      const business = {
-        ...place,
-        websiteStatus: place.website ? "has_website" : "no_website",
-        websiteAnalysis,
-        email: emailResult.email,
-        emailStatus: emailResult.status,
-        emailDraft,
-        emailSent: false,
-        emailSendStatus: sendEmails && !emailResult.email ? "skipped_no_email" : "not_requested"
-      };
-
-      if (sendEmails && emailResult.email && emailsSent < emailLimit) {
+    let emailsSent = 0;
+    for (const business of businesses) {
+      const emailDraft = business.emailDraft;
+      if (sendEmails && business.email && emailsSent < emailLimit) {
         try {
           await sendBrevoEmail({
-            to: emailResult.email,
-            businessName: place.name,
+            to: business.email,
+            businessName: business.name,
             subject: emailDraft.subject,
             htmlContent: emailDraft.html,
             textContent: emailDraft.text
@@ -122,16 +133,17 @@ async function findBusinesses(req, res) {
           business.emailSent = true;
           business.emailSendStatus = "sent";
           emailsSent += 1;
-          await sleep(Math.max(1000, Number(process.env.EMAIL_DELAY_MS || 3000)));
+          const hasMoreCandidates = businesses.slice(businesses.indexOf(business) + 1).some((candidate) => candidate.email);
+          if (hasMoreCandidates && emailsSent < emailLimit) {
+            await sleep(Math.max(1000, Number(process.env.EMAIL_DELAY_MS || 3000)));
+          }
         } catch (error) {
           business.emailSendStatus = "failed";
           business.emailError = error.message;
         }
-      } else if (sendEmails && emailResult.email && emailsSent >= emailLimit) {
+      } else if (sendEmails && business.email && emailsSent >= emailLimit) {
         business.emailSendStatus = "skipped_limit_reached";
       }
-
-      businesses.push(business);
     }
 
     const withWebsite = businesses.filter((b) => b.websiteStatus === "has_website").length;
